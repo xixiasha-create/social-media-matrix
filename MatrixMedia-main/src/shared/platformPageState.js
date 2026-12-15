@@ -3,6 +3,16 @@
 export function isPlatformLoginUrl(platform, currentUrl) {
   const pt = String(platform || "");
   const rawUrl = String(currentUrl || "");
+  if (pt === "微博" || pt === "微博状态") {
+    try {
+      const url = new URL(rawUrl);
+      return ["passport.weibo.com", "passport.weibo.cn", "login.sina.com.cn"].includes(url.hostname) ||
+        (["weibo.com", "www.weibo.com", "me.weibo.com"].includes(url.hostname) &&
+          /^\/(?:newlogin|login|signin)(?:\/|$)/i.test(url.pathname));
+    } catch (_) {
+      return false;
+    }
+  }
   if (pt === "视频号") {
     try {
       const url = new URL(rawUrl);

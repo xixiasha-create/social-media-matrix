@@ -25,6 +25,9 @@ export const PLATFORM_ALIASES = {
   fanqie: "番茄视频",
   fq: "番茄视频",
   番茄视频: "番茄视频",
+  wb: "微博",
+  weibo: "微博",
+  微博: "微博",
 };
 
 /** HTTP / CLI 视频发布支持的全部平台（canonical 中文名） */
@@ -37,10 +40,13 @@ export const VIDEO_PUBLISH_CANONICAL = [
   "快手",
   "小红书",
   "番茄视频",
+  "微博",
 ];
 
 /** 文档用：每个平台的主推荐 code 与自动化说明 */
 export const VIDEO_PUBLISH_PLATFORM_DOCS = [
+  { code: "wb", name: "微博", aliases: ["weibo", "微博"], automated: false,
+    note: "实验性单视频发布；需明确视频类型，不支持草稿/排期/自定义封面/目录批量，尚待应用内真实验收" },
   { code: "dy", name: "抖音", aliases: ["douyin", "抖音"], automated: true },
   { code: "sph", name: "视频号", aliases: ["视频号"], automated: true },
   { code: "blbl", name: "哔哩哔哩", aliases: ["bilibili", "哔哩哔哩"], automated: true },

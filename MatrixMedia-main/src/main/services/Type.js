@@ -1,4 +1,4 @@
-import { dy, bjh, blbl, sph, tt, ks, xhs, juejin, fqsp } from "./upLoad";
+import { dy, bjh, blbl, sph, tt, ks, xhs, juejin, fqsp, wb } from "./upLoad";
 import xhsImage from "./upLoad/xhsImage.js";
 import zt from "./zt";
 
@@ -14,6 +14,7 @@ export default {
   小红书: xhs,
   掘金: juejin,
   番茄视频: fqsp,
+  微博: wb,
   // 图文笔记（新增链路）
   小红书图文: xhsImage,
   // 获取发布状态

@@ -1,5 +1,9 @@
 # 内置 HTTP API
 
+微博实验性入口使用 `platform: "wb"`，必填 `weiboVideoType`（`original` / `remix` / `repost`），
+也可使用 `platformOptions.wb.videoType`；支持多平台目标覆盖。
+不支持草稿、排期、自定义封面或目录批量，详见 [微博发布说明](weibo.md)。
+
 应用图形界面启动后，会自动在本机 **30088** 端口（`BuiltInServerPort`，见 `env/.env`）监听内置 Express 服务。其它程序可通过 HTTP 调用，与 GUI / CLI 共用同一套登录态与 `pushData` 发布记录。
 
 > **与 CLI 的区别**：HTTP API 依赖 GUI 主进程已运行（托盘/窗口在即可）；CLI 可独立启动。单平台请求会等待上传完成或超时；多平台请求与 GUI 批量发布一致，提交到发布队列后立即返回，实际结果写入 `pushData` 发布记录。

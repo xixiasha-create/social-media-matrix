@@ -52,6 +52,7 @@ jobs:
           #   数据趋势日视图：缺日补齐（前一日数值 + 空心点标记）：
           #     stats-trend
           node scripts/run-tests.js \
+            weibo-publish \
             account-identity account-partition account-proxy-list article-republish \
             devtools-endpoint login-state socks-bridge text-readback renderer-vue-compat \
             publish-abnormal publish-failure-queue publish-draft-args publish-article-args \

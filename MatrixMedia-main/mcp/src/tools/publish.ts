@@ -1,7 +1,7 @@
 import type { Tool } from "@modelcontextprotocol/sdk/types.js";
 import { runCli } from "../runner.js";
 
-export const VIDEO_PLATFORMS = ["dy", "ks", "blbl", "bjh", "tt", "sph", "xhs", "fqsp"] as const;
+export const VIDEO_PLATFORMS = ["dy", "ks", "blbl", "bjh", "tt", "sph", "xhs", "fqsp", "wb"] as const;
 
 export const publishVideoTool: Tool = {
   name: "publish_video",
@@ -16,7 +16,12 @@ export const publishVideoTool: Tool = {
         type: "string",
         enum: [...VIDEO_PLATFORMS],
         description:
-          "Target platform. dy=抖音 ks=快手 blbl=哔哩哔哩 bjh=百家号 tt=头条 sph=视频号 xhs=小红书 fqsp=番茄视频",
+          "Target platform. dy=抖音 ks=快手 blbl=哔哩哔哩 bjh=百家号 tt=头条 sph=视频号 xhs=小红书 fqsp=番茄视频 wb=微博（实验性单视频立即发布）",
+      },
+      weiboVideoType: {
+        type: "string",
+        enum: ["original", "remix", "repost"],
+        description: "Required for wb: original=原创, remix=二创, repost=转载. Must be explicitly selected by the user. Weibo does not support draft, scheduling or custom covers in this version.",
       },
       file: {
         type: "string",
@@ -234,6 +239,16 @@ export async function handlePublishVideo(
   }
 
   const trimmedTitle = title.trim();
+  const weiboVideoType = String(args.weiboVideoType || "");
+  if (platform === "wb") {
+    if (!["original", "remix", "repost"].includes(weiboVideoType)) {
+      throw new Error("微博必须明确提供 weiboVideoType: original / remix / repost");
+    }
+    if (draft === true || publishAt || args.preferNativeSchedule === true || cover || horizontalCover) {
+      throw new Error("微博首版不支持草稿、排期或自定义封面，不会退回直接发布");
+    }
+    if (Array.from(trimmedTitle).length > 30) throw new Error("微博标题不能超过 30 字");
+  }
   const titleCharCount = Array.from(trimmedTitle).length;
   if (String(platform) === "dy" && titleCharCount > 30) {
     throw new Error(
@@ -338,6 +353,7 @@ export async function handlePublishVideo(
     // The CLI derives persist:<phone><平台中文名> itself, keeping every platform alias in sync.
     "--phone",
     phone,
+    ...(platform === "wb" ? ["--weibo-video-type", weiboVideoType] : []),
     ...(description ? ["--description", String(description)] : []),
     ...(shortTitle ? ["--short-title", String(shortTitle)] : []),
     ...(bt2 ? ["--bt2", String(bt2)] : []),
@@ -403,6 +419,7 @@ export async function handlePublishVideo(
       publishMode: (lastJson as any)?.publishMode,
       id: (lastJson as any)?.id ?? null,
       message: (lastJson as any)?.message ?? "上传成功",
+      publishVerified: (lastJson as any)?.publishVerified,
     };
     if ((lastJson as any)?.effectiveTitle) {
       out.effectiveTitle = (lastJson as any).effectiveTitle;

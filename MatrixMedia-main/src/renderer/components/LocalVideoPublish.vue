@@ -423,7 +423,7 @@
       width="920px"
       @close="handleAttrsClose"
     >
-      <p v-if="!attrsHasSph" class="bt2-tip">
+      <p v-if="!attrsHasSph && !attrsHasWeibo" class="bt2-tip">
         当前未勾选视频号，无需配置第三方属性，确认后可直接发布。
       </p>
       <el-table
@@ -552,6 +552,17 @@
                   @input="setPlatformVideoLinkShortTitle(row.id, row.pt, $event)"
                 />
               </template>
+            </div>
+            <div v-else-if="row.pt === '微博'">
+              <el-select
+                :value="platformWeiboVideoTypes[row.id] || ''"
+                placeholder="视频类型（必选，不自动声明原创）"
+                size="mini"
+                @input="$set(platformWeiboVideoTypes, row.id, $event)"
+              >
+                <el-option v-for="opt in weiboVideoTypes" :key="opt.value" :label="opt.label" :value="opt.value" />
+              </el-select>
+              <p class="bt2-tip">实验性：仅单视频立即发布，暂不支持草稿、排期和自定义封面。结果不明时请到微博后台核对，勿重复上传。</p>
             </div>
             <span v-else class="attrs-unsupported">暂不支持第三方属性</span>
           </template>
@@ -796,6 +807,7 @@ import {
   validatePlatformTitle,
 } from "../../shared/videoMetadata.js";
 import { resolveVideoSchedule } from "../../shared/videoSchedule.js";
+import { WEIBO_VIDEO_TYPES, validateWeiboPublish } from "../../shared/weiboPublish.js";
 import AiGenerateButton from "@/components/ai/AiGenerateButton.vue";
 
 function fileBaseName(p) {
@@ -841,6 +853,8 @@ export default {
       bqComposing: false,
       platformStatements: {},
       platformVideoLinks: {},
+      platformWeiboVideoTypes: {},
+      weiboVideoTypes: WEIBO_VIDEO_TYPES,
       platformProductOptions: {},
       platformProductLoading: {},
       // 短剧/剧集搜索下拉：key 为 `${nodeId}:${linkType}`
@@ -950,7 +964,10 @@ export default {
       });
     },
     attrsDialogTitle() {
-      return this.attrsHasSph ? "设置第三方属性" : "确认发布账号";
+      return this.attrsHasSph || this.attrsHasWeibo ? "设置平台属性" : "确认发布账号";
+    },
+    attrsHasWeibo() {
+      return this.checkedPlatformNodes.some((node) => node.pt === "微博");
     },
   },
   mounted() {
@@ -1309,6 +1326,7 @@ export default {
         ...baseVideo,
         publishOptions: {
           link: link.value,
+          ...(platformNode.pt === "微博" ? { weiboVideoType: this.platformWeiboVideoTypes[platformNode.id] || "" } : {}),
         },
         data: {
           ...baseVideo.data,
@@ -1325,6 +1343,7 @@ export default {
     },
     resetPlatformVideoLinks() {
       this.platformVideoLinks = {};
+      this.platformWeiboVideoTypes = {};
       this.platformProductOptions = {};
       this.platformProductLoading = {};
       this.platformEntitySearched = {};
@@ -1665,6 +1684,9 @@ export default {
       const next = { ...this.platformVideoLinks };
       this.getAllPlatformLeafNodes().forEach((node) => {
         const rec = this.findRepublishRecord(node.pt, node);
+        if (node.pt === "微博" && rec && rec.publishOptions) {
+          this.$set(this.platformWeiboVideoTypes, node.id, rec.publishOptions.weiboVideoType || "");
+        }
         const link = resolveVideoLinkOption(node.pt, rec && rec.publishOptions);
         if (link && link.enabled && link.value) {
           next[node.id] = { type: link.type, value: String(link.value), shortTitle: String(link.shortTitle || "") };
@@ -2089,6 +2111,20 @@ export default {
       }
       const checked = this.$refs.tree.getCheckedNodes(true);
       const platforms = checked.filter((item) => item.url);
+      for (const platform of platforms) {
+        if (platform.pt !== "微博") continue;
+        const weibo = validateWeiboPublish({
+          pt: platform.pt,
+          title: this.form.bt1,
+          creativeStatement: this.getPlatformStatement(platform.id),
+          weiboVideoType: this.platformWeiboVideoTypes[platform.id],
+          draft: isDraftMode || platform.defaultPublishToDraft,
+          publishAt: this.scheduledPublish ? this.publishAt || "scheduled" : "",
+          cover: this.form.coverPath,
+          horizontalCover: this.form.horizontalCoverPath,
+        });
+        if (!weibo.ok) return this.$message.warning(weibo.error);
+      }
       if (platforms.length === 0) {
         this.$message.warning("请至少选择一个平台");
         return;
@@ -2560,6 +2596,10 @@ export default {
       const isDraftMode = mode === "draft";
       const checked = this.$refs.tree.getCheckedNodes(true);
       const platforms = checked.filter((item) => item.url);
+      if (platforms.some((p) => p.pt === "微博")) {
+        this.$message.warning("微博首版仅支持单视频发布，请取消微博或改用单视频入口");
+        return;
+      }
       if (platforms.length === 0) {
         this.$message.warning("请至少选择一个平台");
         return;

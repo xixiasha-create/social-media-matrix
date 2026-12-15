@@ -54,7 +54,7 @@ import { compareGroups } from "../../../../shared/accountGroupOrder.js";
 import { safeRouteSegment } from "@/utils/safeRouteSegment";
 
 /** 不参与统计的平台 */
-const EXCLUDED = new Set(["番茄视频", "掘金"]);
+const EXCLUDED = new Set(["番茄视频", "掘金", "微博"]);
 
 export default {
   name: "GroupStatsTable",

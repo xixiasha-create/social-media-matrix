@@ -1,9 +1,11 @@
 "use strict";
+import { WEIBO_CONFIG } from "../../shared/weiboPublish.js";
 
 /**
  * 与渲染层 `src/renderer/utils/configUrl.js` 保持一致，供主进程 CLI 使用
  */
 export default {
+  微博: { ...WEIBO_CONFIG },
   抖音: {
     index: "https://creator.douyin.com/creator-micro/home",
     upload: "https://creator.douyin.com/creator-micro/content/post/video?enter_from=publish_page",

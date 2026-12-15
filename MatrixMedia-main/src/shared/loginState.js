@@ -12,6 +12,8 @@
 
 /** 各平台登录 cookie 规则；返回 boolean 表示该 cookie 可作为「已登录」凭据 */
 export const LOGIN_COOKIE_RULE = {
+  // 仅作本地凭据初筛，发布器仍会检查登录重定向和真实页面。
+  微博: c => c.name === "SUB" && !!c.value,
   抖音: c => c.name === "passport_assist_user" && !!c.value,
   百家号: c => c.name === "BDUSS" && !!c.value,
   头条: c => c.name === "odin_tt" && !!c.value && c.value.length > 65,

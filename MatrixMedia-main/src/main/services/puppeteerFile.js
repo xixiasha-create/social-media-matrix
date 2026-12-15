@@ -28,6 +28,7 @@ import { normalizeVideoMetadata } from "../../shared/videoMetadata.js";
 import { capturePublishFailureScreenshot } from "./upLoad/failureScreenshot.js";
 import { resolvePublishCompletion } from "../../shared/publishResult.js";
 import { emitActivityEvent } from "./activityEvents.js";
+import { validateWeiboPublish } from "../../shared/weiboPublish.js";
 
 /**
  * 活动中心埋点（仅事件上报，不改变任务行为/回执/退出码）：
@@ -349,6 +350,12 @@ export function isPublishTaskActiveForPartition(partition) {
 
 function isExpectedPublishUrl(data, currentUrl) {
   if (currentUrl === data.url) return true;
+  if (data && data.pt === "微博") {
+    try {
+      const current = new URL(currentUrl);
+      return current.origin === "https://weibo.com" && current.pathname === "/upload/channel";
+    } catch (_) { return false; }
+  }
   if (data && data.pt === "掘金") {
     try {
       const current = new URL(currentUrl);
@@ -468,6 +475,15 @@ export function normalizePuppeteerVideoTaskData(data) {
 }
 
 async function doUpload(data, transport, queueDone, runtimeTask) {
+  const weibo = validateWeiboPublish(data);
+  if (!weibo.ok) {
+    try {
+      transport.reply("puppeteerFile-done", { ...data, status: false, noRetry: true, message: weibo.error });
+    } finally {
+      if (queueDone) queueDone();
+    }
+    return;
+  }
   data = applyXhsConservativePublishOptions(data);
   normalizePuppeteerVideoTaskData(data);
   // partition 规整为标准形态而非简单 split("-")[0]：旧写法会把平台后缀一起截掉

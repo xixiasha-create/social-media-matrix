@@ -9,4 +9,5 @@ export const PT_ICONS = {
   小红书: require("@/layout/components/Sidebar/ptcion/xhs.png"),
   番茄视频: require("@/layout/components/Sidebar/ptcion/fq.svg"),
   掘金: require("@/layout/components/Sidebar/ptcion/juejin.svg"),
+  微博: require("@/layout/components/Sidebar/ptcion/wb.svg"),
 };

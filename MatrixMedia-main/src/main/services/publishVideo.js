@@ -23,6 +23,7 @@ import { resolvePublishCompletion } from "../../shared/publishResult.js";
 import { normalizeVideoMetadata } from "../../shared/videoMetadata.js";
 import { emitActivityEvent } from "./activityEvents.js";
 import { resolveVideoSchedule } from "../../shared/videoSchedule.js";
+import { validateWeiboPublish } from "../../shared/weiboPublish.js";
 
 /** 读取全部 pushData 记录（跨日期平铺），用于定时任务查重 */
 function listPushDataRecords() {
@@ -110,6 +111,8 @@ export async function runSingleFilePublish(
   }
 
   const sourceFile = String(v.file || "").trim();
+  const weiboInput = v.platform === "微博" ? validateWeiboPublish(v) : { ok: true };
+  if (!weiboInput.ok) return { exitCode: 2, status: "failed", message: weiboInput.error };
   const requestedSchedule = resolveVideoSchedule(v);
   if (!requestedSchedule.ok) return { exitCode: 2, status: "failed", message: requestedSchedule.error };
   const stem = fileStemFromSource(sourceFile);
@@ -207,6 +210,9 @@ async function runSingleFilePublishInner(
     partition: v.partition,
     requestDraftMode: Boolean(v.draft),
   });
+  const weiboMode = v.platform === "微博"
+    ? validateWeiboPublish({ ...v, publishToDraft: effectivePublishMode.publishToDraft }) : { ok: true };
+  if (!weiboMode.ok) return { exitCode: 2, status: "failed", message: weiboMode.error };
   const schedule = resolveVideoSchedule({ ...v, draft: effectivePublishMode.publishToDraft });
   if (!schedule.ok) return { exitCode: 2, status: "failed", message: schedule.error };
 
@@ -510,6 +516,7 @@ async function runSingleFilePublishInner(
           });
           updateRecord(completion.recordStatus, completion.message, {
             failScreenshot: payload && payload.failScreenshot,
+            ...(payload && payload.pt === "微博" ? { publishVerified: payload.publishVerified === true } : {}),
             ...(schedule.mode === "native" ? {
               nativeScheduleVerified: completion.nativeScheduled === true,
               outcome: payload && payload.outcome,
@@ -533,6 +540,7 @@ async function runSingleFilePublishInner(
             // 草稿保存结果校验字段（#42），供 CLI JSON 透传给 e2e/脚本消费；
             // undefined 时 JSON.stringify 自动省略，保持老版本输出兼容
             draftVerified: payload && payload.draftVerified,
+            publishVerified: payload && payload.publishVerified,
             draftUrlUnchanged: payload && payload.draftUrlUnchanged,
             ...(payload && payload.failScreenshot
               ? { failScreenshot: payload.failScreenshot }

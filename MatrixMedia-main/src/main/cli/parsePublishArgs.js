@@ -19,6 +19,8 @@ import {
   validatePlatformTitle,
 } from "../../shared/videoMetadata.js";
 import { resolveVideoSchedule } from "../../shared/videoSchedule.js";
+import { validateWeiboPublish } from "../../shared/weiboPublish.js";
+import { normalizeCreativeStatement } from "../../shared/creativeStatement.js";
 
 export { PLATFORM_ALIASES, VIDEO_PUBLISH_CANONICAL, resolvePublishPlatform };
 
@@ -54,6 +56,7 @@ export function parsePublishArgs(subArgv) {
     creativeStatement: null,
     draft: false,
     noDownload: false,
+    weiboVideoType: "",
     sphLinkType: null,
     sphLinkValue: null,
     dyLinkType: null,
@@ -107,6 +110,8 @@ export function parsePublishArgs(subArgv) {
       out.draft = true;
     } else if (a === "--no-download") {
       out.noDownload = true;
+    } else if (a === "--weibo-video-type") {
+      out.weiboVideoType = args[++i] || "";
     } else if (a === "--sph-link-type") {
       out.sphLinkType = args[++i];
     } else if (a === "--sph-link-value") {
@@ -416,6 +421,16 @@ export function parsePublishArgs(subArgv) {
 
   const schedule = resolveVideoSchedule(out);
   if (!schedule.ok) return schedule;
+  if (out.platform === "微博") {
+    const rawStatement = String(out.creativeStatement || "").trim();
+    out.creativeStatement = normalizeCreativeStatement(out.creativeStatement);
+    if (rawStatement && out.creativeStatement === "none" && !["none", "无", "无标注"].includes(rawStatement)) {
+      return { ok: false, error: "无法识别微博内容声明，已停止发布" };
+    }
+    const weibo = validateWeiboPublish(out);
+    if (!weibo.ok) return weibo;
+    out.publishOptions = { ...out.publishOptions, weiboVideoType: weibo.videoType };
+  }
   return { ok: true, value: out };
 }
 
@@ -459,6 +474,11 @@ export function publishBodyToArgv(body) {
   pushPair(["title", "t"], "-t");
   pushPair(["description", "desc"], "--description");
   pushPair(["shortTitle", "short-title"], "--short-title");
+  pushPair(["weiboVideoType", "weibo-video-type"], "--weibo-video-type");
+  if (!body.weiboVideoType && !body["weibo-video-type"] && body.platformOptions && body.platformOptions.wb) {
+    const type = body.platformOptions.wb.videoType;
+    if (type != null) argv.push("--weibo-video-type", String(type));
+  }
   pushPair(["bookName", "name", "book-name"], "--name");
   pushPair(["bt2"], "--bt2");
   const tags = pickBodyValue(body, ["tags", "bq"]);
@@ -568,10 +588,16 @@ export function publishBodyToArgv(body) {
  * @param {object} body
  */
 export function parsePublishRequest(body) {
+  if (body && resolvePublishPlatform(body.platform || body.p) === "微博" &&
+      body.draft != null && typeof body.draft !== "boolean") {
+    return { ok: false, error: "微博 draft 必须是布尔值，不接受字符串；不会忽略草稿意图后直接发布" };
+  }
   return parsePublishArgs(publishBodyToArgv(body));
 }
 
 const SHARED_PUBLISH_BODY_KEYS = [
+  "weiboVideoType",
+  "weibo-video-type",
   "file",
   "f",
   "title",
@@ -720,6 +746,12 @@ export function resolveHttpPublishCreativeStatement(body, platformPt, target) {
       "cs",
     ]);
   }
+  if (platformPt === "微博") {
+    const normalized = normalizeCreativeStatement(raw);
+    // 微博不允许将调用方明确传入的不支持声明悄悄降级为“无”。
+    return raw && normalized === "none" && !["none", "无", "无标注"].includes(String(raw).trim())
+      ? String(raw).trim() : normalized;
+  }
   return resolveCreativeStatementForPlatform(raw, platformPt);
 }
 
@@ -745,12 +777,19 @@ export function parseMultiPublishRequest(body) {
 
   const targets = normalizePublishTargets(body);
   if (!targets || targets.length === 0) {
-    const single = parsePublishRequest(body);
+    const canonical = resolvePublishPlatform(body.platform || body.p);
+    const singleBody = canonical === "微博" ? {
+      ...body, creativeStatement: resolveHttpPublishCreativeStatement(body, canonical, body),
+    } : body;
+    const single = parsePublishRequest(singleBody);
     if (!single.ok) return single;
+    const value = applyHttpCreativeStatements(body, single.value, body);
+    const weibo = validateWeiboPublish(value);
+    if (!weibo.ok) return weibo;
     return {
       ok: true,
       multi: false,
-      value: applyHttpCreativeStatements(body, single.value, body),
+      value,
     };
   }
 
@@ -767,6 +806,9 @@ export function parseMultiPublishRequest(body) {
 
   for (let i = 0; i < targets.length; i++) {
     const merged = mergePublishBody(shared, targets[i]);
+    if (resolvePublishPlatform(merged.platform) === "微博") {
+      merged.creativeStatement = resolveHttpPublishCreativeStatement(body, "微博", targets[i]);
+    }
     const item = parsePublishRequest(merged);
     if (!item.ok) {
       const label =
@@ -788,7 +830,10 @@ export function parseMultiPublishRequest(body) {
         error: "HTTP API 暂不支持批量目录发布，请使用 cli publish --dir",
       };
     }
-    parsed.push(applyHttpCreativeStatements(body, item.value, targets[i]));
+    const value = applyHttpCreativeStatements(body, item.value, targets[i]);
+    const weibo = validateWeiboPublish(value);
+    if (!weibo.ok) return weibo;
+    parsed.push(value);
   }
 
   if (parsed.length === 0) {
@@ -828,7 +873,9 @@ export function publishHelpText() {
 字段与 GUI「本地视频发布」弹窗一致（见 LocalVideoPublish buildVideoPayload）：
 
 选项:
-  -p, --platform <id>   平台：dy|抖音、tt|头条、ks|快手、blbl|哔哩哔哩、bjh|百家号、sph|视频号、xhs|小红书、fqsp|番茄视频
+  -p, --platform <id>   平台：dy|抖音、tt|头条、ks|快手、blbl|哔哩哔哩、bjh|百家号、sph|视频号、xhs|小红书、fqsp|番茄视频、wb|weibo|微博
+      --weibo-video-type <type>  微博必填：original（原创）| remix（二创）| repost（转载），不得自动声明原创。
+                            微博首版仅支持单视频立即发布，不支持草稿、排期、自定义封面和目录批量。
   -f, --file <path>     本地视频文件路径，或 http(s) 远程视频 URL（远程会先下载到临时目录，发布结束后自动删除）
       --dir <path>          [batch] video directory path; must be paired with --config
       --config <path>       [batch] xlsx 声明文件（列：文件名/标题/简介/标签/视频号短标题/创作声明）

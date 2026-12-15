@@ -1,3 +1,4 @@
+import { WEIBO_CONFIG } from "../../shared/weiboPublish.js";
 // 这个是发布视频的配置，获取状态的配置在getLoginInfo.js中
 /**
  * index: 登录地址
@@ -6,6 +7,7 @@
  * listIndex: 列表页地址
  */
 export default {
+  微博: { ...WEIBO_CONFIG },
   抖音: {
     index: "https://creator.douyin.com/creator-micro/home",
     upload: "https://creator.douyin.com/creator-micro/content/post/video?enter_from=publish_page",

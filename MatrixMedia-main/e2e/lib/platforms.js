@@ -10,6 +10,7 @@
 const DEFAULT_PLATFORMS = ["dy", "blbl", "sph", "xhs"];
 
 const CASES = {
+  wb: { name: "微博", supportsDraft: false },
   dy: {
     name: "抖音",
     tags: "原创音乐 AI音乐",
@@ -38,6 +39,9 @@ const CASES = {
 
 /** 平台别名 → 用例 key（与 PLATFORM_ALIASES 保持一致的最小子集） */
 const ALIASES = {
+  wb: "wb",
+  weibo: "wb",
+  微博: "wb",
   dy: "dy",
   douyin: "dy",
   抖音: "dy",

@@ -192,6 +192,10 @@ async function main() {
   }
 
   const codes = resolvePlatformCodes(flags.platforms);
+  if (codes.some((code) => CASES[code].supportsDraft === false)) {
+    console.error("微博没有已验证的草稿入口，草稿 e2e 不适用，禁止回退公开发布。请按 docs/weibo.md 在获得明确授权后单独验收。");
+    return 2;
+  }
   const appMode = flags.app ? "installed" : flags.appMode === "installed" ? "installed" : "dev";
   const ffmpegPath = detectFfmpeg();
   const managePages = await loadPlatformManagePages();

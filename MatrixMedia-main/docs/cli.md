@@ -75,6 +75,10 @@ xvfb-run -a ./yiot-*-linux-x64.AppImage cli login -p dy --phone 13800138000
 
 ## 发布视频
 
+微博实验性单视频入口：`-p wb --weibo-video-type original|remix|repost`。
+必须显式选视频类型，不支持 `--draft`、排期、自定义封面或目录批量。
+详细参数与验收限制见 [微博发布说明](weibo.md)。
+
 ```bash
 # 开发（项目根目录，需先 yarn dev 或已 build:dir）
 electron . cli publish -p dy --phone 13800138000 -f /path/to/video.mp4 -t "标题"

@@ -54,12 +54,14 @@ export const PLATFORM_TAG_LIMITS = {
  * 小红书：标题上限 20 字（xhs.js 内按码点截断）。
  */
 export const PLATFORM_TITLE_LIMITS = {
+  微博: 30,
   抖音: 30,
   小红书: 20,
 };
 
 /** 在 CLI / MCP / GUI 入口层前置硬拦截的平台标题上限（避免截断破坏标题） */
 export const PLATFORM_STRICT_TITLE_LIMITS = {
+  微博: 30,
   抖音: 30,
 };
 

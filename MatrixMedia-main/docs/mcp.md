@@ -1,5 +1,9 @@
 # MCP Server 说明
 
+微博实验性入口：`publish_video` 使用 `platform: "wb"`，必填 `weiboVideoType`
+（`original` / `remix` / `repost`）。账号须先在 GUI 登录；不支持草稿、排期、自定义封面。
+`list_accounts` / `list_history` 可用 `wb` 筛选。详见 [微博发布说明](weibo.md)。
+
 仓库内置 `mcp/` 子包，实现了 [Model Context Protocol](https://modelcontextprotocol.io) Server，让支持 MCP 的 AI 工具**无需 shell 调用**即可直接操作 MatrixMedia。
 
 MCP **不直接请求 HTTP**，而是通过 stdio transport 接收 tool 调用，内部 `spawn` CLI 子进程完成实际操作。

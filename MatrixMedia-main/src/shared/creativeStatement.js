@@ -33,6 +33,7 @@ export const CREATIVE_STATEMENT_OPTIONS = [
       dy: "无需添加自主声明",
       bjh: "无需声明",
       sph: "无需标注",
+      wb: "无",
     },
   },
   {
@@ -48,6 +49,7 @@ export const CREATIVE_STATEMENT_OPTIONS = [
       tt: "AI生成",
       xhs: "笔记含AI合成内容",
       sph: "含AI生成内容",
+      wb: "内容由AI生成",
     },
   },
   {
@@ -61,6 +63,7 @@ export const CREATIVE_STATEMENT_OPTIONS = [
       tt: "虚构演绎，故事经历",
       xhs: "虚构演绎，仅供娱乐",
       sph: "内容为虚构剧情，仅供娱乐",
+      wb: "内容为虚构演绎",
     },
   },
   {
@@ -95,6 +98,7 @@ export const CREATIVE_STATEMENT_OPTIONS = [
       tt: "取自站外",
       ks: "素材来源于网络",
       sph: "内容为转载",
+      wb: "内容为转载",
     },
   },
   {
@@ -118,6 +122,7 @@ export const CREATIVE_STATEMENT_OPTIONS = [
 
 /** 已接入创作声明的平台：发布页 pt 文案片段 → 平台 key */
 export const CREATIVE_STATEMENT_PLATFORM_KEYS = {
+  微博: "wb",
   哔哩哔哩: "blbl",
   抖音: "dy",
   百家号: "bjh",

@@ -169,7 +169,7 @@ export function historyHelpText() {
 数据来源：<Documents>/yiot/data/pushData/YYYY-MM-DD.json。
 
 选项:
-  -p, --platform <id>   仅列某个平台：dy|抖音、tt|头条、ks|快手、blbl|哔哩哔哩、bjh|百家号、sph|视频号、xhs|小红书、fqsp|番茄视频
+  -p, --platform <id>   仅列某个平台：dy|抖音、tt|头条、ks|快手、blbl|哔哩哔哩、bjh|百家号、sph|视频号、xhs|小红书、fqsp|番茄视频、wb|weibo|微博
       --phone <id>      仅列某个手机号
   -s, --status <s>      仅列某个状态：success|failed|publishing|scheduled|native_scheduled|expired|
                           draft|draft_unverified|drafting|abnormal|skipped|login_required
